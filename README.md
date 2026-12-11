@@ -1,154 +1,187 @@
-# RiftTracker — application desktop Kotlin
+# RiftTracker
 
-Application de statistiques League of Legends en Kotlin/JVM et Compose Desktop,
-avec données officielles Riot Games et images originales du jeu.
+Application desktop de suivi de performances sur **League of Legends**, développée en **Kotlin** avec **Compose Multiplatform**.
 
-## Lancer dans IntelliJ
-
-Ce projet utilise **Kotlin Toolchain**, avec le produit JVM GUI / Compose Desktop.
-Il ne contient ni configuration ni wrapper Gradle.
-
-1. Dans IntelliJ, installer/activer le plugin **Kotlin Toolchain** de JetBrains
-   (Settings > Plugins). Le plugin Kotlin est déjà fourni par IntelliJ.
-2. Ouvrir le dossier **RiftTracker-Kotlin**, celui qui contient `module.yaml`.
-3. Laisser IntelliJ importer les dépendances, puis utiliser le bouton Run de
-   `Main.kt` ou de `module.yaml`.
-
-Dans le terminal de ce dossier :
-
-```powershell
-.\kotlin.bat run
-```
-
-La configuration est dans `module.yaml` : Kotlin 2.2.21, Compose 1.9.0,
-Material3 1.8.2, JVM 21. Le wrapper officiel fixe Kotlin Toolchain à 0.15.0.
-Le premier lancement télécharge les outils et bibliothèques nécessaires.
-Un JDK 21 est utilisé via `JAVA_HOME`, ou téléchargé automatiquement.
-La disposition `src/main/kotlin`, `src/main/resources` et `src/test/kotlin`
-est conservée grâce à `layout: maven-like` (cela ne nécessite pas Maven).
-L'ancien dossier RiftTracker reste disponible séparément comme sauvegarde.
-
-Créer un fichier `.env` à la racine du dossier RiftTracker (un fichier vide est
-préparé localement ; `.env.example` est fourni dans l'archive) :
-
-```dotenv
-RIOT_API_KEY=coller_la_cle_riot_ici
-```
-
-La clé est lue automatiquement au démarrage. Une variable d'environnement
-`RIOT_API_KEY` non vide prend la priorité sur le fichier. Le bouton « Relire .env »
-dans « Clé API » permet de charger une modification pendant la session.
-Le fichier `.env` est ignoré par Git et exclu des archives ; ne pas le partager.
-Le bouton « Mon profil » ouvre T12 momozhok#T12 sur EUW.
+RiftTracker réunit la recherche de joueurs, leurs classements et leur historique de parties dans une interface sombre adaptée au bureau. Les profils et statistiques proviennent des services officiels de Riot Games.
 
 ## Fonctionnalités
 
-- Accueil avec catalogue des champions et classement Challenger EUW/KR/NA.
-- Recherche dynamique et index SQLite prérempli avec 1 577 identités EUW.
-- Profil : niveau, rangs Solo/Duo et Flex, historique par lots de 10 matchs.
-- Filtres de file côté Riot, rôle/champion dans les parties déjà chargées.
-- Statistiques de champions et rôles calculées sur l'échantillon chargé.
-- Match déplié : participants, K/D/A, CS, objets et dégâts aux champions.
-- Recherche de partie en cours via Spectator-v5, avec état hors partie.
+- **Recherche de joueurs** par Riot ID, avec suggestions locales persistantes pour EUW.
+- **Profil détaillé** : niveau, icône et rangs Solo/Duo et Flex.
+- **Historique paginé** par lots de 10 matchs, avec filtres de file, rôle et champion.
+- **Statistiques de performance** : taux de victoire, KDA, dégâts et résultats par champion ou rôle.
+- **Tableau des scores** : participants, objets, sorts, CS et dégâts aux champions.
+- **Partie en cours** via Spectator-v5.
+- **Catalogue de champions** avec recherche et filtres de classe.
+- **Classement Challenger** pour EUW, KR et NA.
+- **Images officielles embarquées** et cache disque pour accélérer leur affichage.
 
-Le résumé précise combien de parties sont chargées. Les remakes détectés sont
-exclus des statistiques de WR/KDA. Les jauges affichent la participation réelle
-aux éliminations. Les données manquantes restent indisponibles ; aucun score
-MVP, MMR ou classement global de champions n'est inventé.
-La courbe de LP et son onglet ont été retirés.
+## Stack technique
 
-## Images locales et cache persistant
-
-Le pack `src/main/resources/riot-assets` fournit 1 080 PNG officiels du patch
-16.24.1 : champions, objets, sorts et quelques icônes de profils. Le catalogue
-et les noms des sorts sont également embarqués pour éviter d'attendre le CDN
-au démarrage. La clé Riot n'est pas utilisée pour les images.
-
-`data/ImageRepository.kt` cherche les ressources embarquées, puis les fichiers
-locaux dans `data/image-cache`, puis le CDN officiel si nécessaire. Une image
-supplémentaire téléchargée reste disponible après redémarrage. Les requêtes
-concurrentes d'une même URL partagent un téléchargement. Les PNG sont vérifiés ;
-un fichier corrompu est remplacé. La mémoire des images décodées est limitée à
-300 entrées. La version du patch fait partie de l'URL et donc de la clé du cache.
-
-Pour actualiser le pack avant de reconstruire l'application :
-
-```powershell
-python tools/prepare_images.py
-```
-
-Ce script nécessite Python 3, utilise la bibliothèque standard et reprend les
-images déjà téléchargées. Les appels de profil, classement et matchs nécessitent
-toujours Internet et une clé valide. Les emblèmes de rang conservent leur canal
-alpha et s'affichent sans fond ajouté par le composant.
-
-## Index de joueurs
-
-`src/main/resources/data/players-euw.sqlite` est copié dans
-`data/players-euw.sqlite` à la première utilisation. La copie modifiable conserve
-les identités des joueurs EUW recherchés. La recherche utilise des requêtes
-paramétrées, une normalisation des accents et un index de préfixes. Un joueur
-absent de la base nécessite son Riot ID complet `pseudo#tag`.
-Les identités issues des matchs sont des observations et peuvent avoir changé.
-Cliquer une proposition locale recharge son profil actuel auprès de Riot.
-
-Pour enrichir la base source avec une clé définie dans l'environnement :
-
-```powershell
-python tools/seed_euw.py --target 1500 --max-requests 400
-```
-
-Le script utilise les classements et les participants de matchs EUW1 officiels,
-évite les doublons et respecte les limites de requêtes. L'import est borné et
-aucun bouton de remplissage n'apparaît dans l'interface.
-
-## Fichiers principaux
-
-| Fichier | Rôle |
+| Composant | Technologie |
 | --- | --- |
-| `ui/HomeScreen.kt` | Accueil et recherche |
-| `ui/PlayerScreen.kt` | Profil, résumé et navigation |
-| `ui/PlayerSidebar.kt` | Rangs et statistiques latérales |
-| `ui/MatchScoreboard.kt` | Cartes de match et tableau détaillé |
-| `ui/OfficialImage.kt` | Images Compose et mémoire des bitmaps |
-| `data/ImageRepository.kt` | Ressources et cache disque |
-| `data/RiotApi.kt` | Appels Riot et métadonnées embarquées |
-| `data/PlayerDatabase.kt` | SQLite et identités EUW |
+| Langage | Kotlin 2.2.21 |
+| Interface | Compose Multiplatform Desktop 1.9.0, Material3 1.8.2 |
+| Construction du projet | Kotlin Toolchain 0.15.0 |
+| Exécution | JVM 21 |
+| Persistance | SQLite via JDBC |
+| Traitements asynchrones | Kotlin Coroutines |
+| Données et ressources | Riot Games API, Data Dragon, CommunityDragon |
 
-## Vérifications
+Le projet utilise Kotlin Toolchain, sans Gradle. La disposition des sources est configurée avec `layout: maven-like` ; Maven n’est pas nécessaire.
+
+## Installation
+
+### Prérequis
+
+- IntelliJ IDEA avec les plugins **Kotlin** et **Kotlin Toolchain**.
+- Une connexion Internet pour le premier téléchargement des outils et les appels Riot.
+- Une clé API Riot valide pour les profils, les classements et les matchs.
+- Python 3 uniquement pour les scripts facultatifs de préparation des ressources.
+
+Le wrapper télécharge les outils nécessaires au premier lancement. Un JDK 21 compatible peut être fourni via `JAVA_HOME` ou provisionné par Kotlin Toolchain.
+
+### Configuration de la clé Riot
+
+Depuis la racine du projet, copier le fichier de configuration :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Renseigner la clé dans `.env` :
+
+```dotenv
+RIOT_API_KEY=votre_cle_riot
+```
+
+Une variable d’environnement `RIOT_API_KEY` non vide prend la priorité sur ce fichier. La clé peut également être saisie dans l’application. Le bouton **Relire .env**, accessible depuis **Clé API**, recharge la configuration pendant la session.
+
+Le fichier `.env` est ignoré par Git. Une clé de développement Riot expire régulièrement : remplacer sa valeur lorsqu’elle n’est plus valide.
+
+### Lancement sous Windows
+
+```powershell
+.\kotlin.bat run --no-compose-hot-reload
+```
+
+Ou double-cliquer sur `lancer.bat`.
+
+### Lancement dans IntelliJ IDEA
+
+1. Ouvrir le dossier contenant `module.yaml`.
+2. Attendre la synchronisation Kotlin Toolchain.
+3. Sélectionner la configuration **RiftTracker**.
+4. Cliquer sur **Run** ou utiliser **Maj + F10**.
+
+La configuration partagée se trouve dans `.run/RiftTracker.run.xml`. **Compose Hot Reload doit rester désactivé** : une incompatibilité de versions du mode de rechargement a été observée avec cette configuration. Arrêter puis relancer l’application après une modification du code.
+
+### Linux et macOS
+
+```bash
+chmod +x kotlin
+./kotlin run --no-compose-hot-reload
+```
+
+Les ressources natives sont sélectionnées selon le système. La validation visuelle du projet a été réalisée sous Windows ; les autres systèmes restent à vérifier.
+
+## Utilisation
+
+Saisir un identifiant complet au format `pseudo#tag`, puis sélectionner le joueur. Les suggestions partielles EUW reposent sur l’index SQLite local : elles ne constituent pas une recherche exhaustive de tous les comptes Riot.
+
+Depuis un profil, sélectionner une file ou un rôle, ouvrir une carte de match pour consulter son tableau des scores et utiliser **Charger 10 parties supplémentaires** pour étendre l’historique.
+
+Le bouton **Mon profil** est actuellement configuré pour le compte `T12 momozhok#T12` sur EUW.
+
+## Architecture
+
+| Emplacement | Responsabilité |
+| --- | --- |
+| `module.yaml` | Versions, dépendances et configuration JVM |
+| `src/main/kotlin/fr/rifttracker/Main.kt` | Point d’entrée et fenêtre desktop |
+| `src/main/kotlin/fr/rifttracker/ui/` | Écrans, composants réutilisables et thème |
+| `src/main/kotlin/fr/rifttracker/data/` | Modèles, API, SQLite et cache des images |
+| `src/main/resources/` | Images, polices, métadonnées et base initiale |
+| `src/test/kotlin/` | Tests automatisés |
+| `tools/` | Préparation des images et enrichissement de l’index EUW |
+| `PROMPTS.md` | Journal des demandes de développement reformulées |
+
+L’interface est pilotée par des états observables Compose. Les accès réseau, fichiers et SQLite s’exécutent en arrière-plan avec les coroutines. Les réponses JSON sont converties en modèles Kotlin avant leur affichage.
+
+### Données locales
+
+| Chemin | Contenu |
+| --- | --- |
+| `data/players-euw.sqlite` | Copie modifiable de l’index des identités EUW |
+| `data/image-cache/` | Images supplémentaires téléchargées depuis Data Dragon |
+| `data/native/` | Bibliothèques natives extraites lors de l’exécution |
+
+Ces fichiers sont créés localement et exclus du dépôt. La base initiale embarquée contient 1 577 identités EUW et est copiée à la première utilisation. Les profils consultés enrichissent cet index.
+
+Les images sont recherchées dans les ressources embarquées, puis dans le cache disque, puis sur le CDN officiel. Un cache mémoire limite le nombre de bitmaps décodés à 300 entrées.
+
+## Tests
 
 ```powershell
 .\kotlin.bat test
 ```
 
-14 tests locaux couvrent les identifiants, la persistance SQLite, les statistiques
-de matchs et le cache d'images. Le test réseau est optionnel : définir
-`RIOT_API_KEY` et `RIOT_TEST_ID`, puis exécuter
-`.\kotlin.bat test`.
+Les 14 tests locaux couvrent la validation des identifiants, la lecture de configuration, la persistance SQLite, les calculs des matchs et le cache des images.
 
-Contrôle dans l'application : rangs sans carré de fond, absence de courbe LP,
-résumé aligné et portraits/objets locaux dans l'historique.
-Arrêter puis relancer l'application après des changements de code.
+Un test d’intégration Riot est activé uniquement lorsque les deux variables suivantes sont définies :
 
-## Sources et crédits
+```powershell
+$env:RIOT_API_KEY = "votre_cle_riot"
+$env:RIOT_TEST_ID = "pseudo#tag"
+.\kotlin.bat test
+```
 
-Images et données : Riot Data Dragon ; emblèmes originaux Riot distribués par
-CommunityDragon. Police Inter sous SIL Open Font License ; voir
-`assets-licenses/Inter-OFL.txt`. API : https://developer.riotgames.com/docs/lol.
+Le compte de test doit disposer de parties accessibles. Ce test effectue de véritables appels réseau et peut être affecté par les limites ou la disponibilité des services Riot.
 
-RiftTracker is not endorsed by Riot Games and does not reflect the views or
-opinions of Riot Games or anyone officially involved in producing or managing
-Riot Games properties. Riot Games and all associated properties are trademarks
-or registered trademarks of Riot Games, Inc.
+## Maintenance des ressources
 
-## Catalogue et style desktop
+Actualiser les métadonnées et images officielles avant une reconstruction :
 
-Le catalogue Champions est une page de l'application : grille de portraits
-locaux, recherche par nom et filtres de classe. Cliquer une carte affiche les
-détails dans la page. La grande fenêtre modale du catalogue a été supprimée.
-Les formes ont des coins discrets ; les statistiques en pourcentage utilisent
-des valeurs et des barres horizontales, sans jauges circulaires.
+```powershell
+python tools/prepare_images.py
+```
 
-Les survols, clics et focus clavier utilisent une surbrillance rectangulaire
-commune (`ui/FlatHover.kt`), sans onde circulaire Material. Les boutons texte
-et les boutons bordés ont une forme rectangulaire explicite.
+Le pack embarqué correspond au patch **16.24.1** et contient 1 080 PNG officiels. Il n’est pas automatiquement remplacé à chaque lancement.
+
+Enrichir la base source EUW avec une clé fournie par la variable d’environnement `RIOT_API_KEY` :
+
+```powershell
+python tools/seed_euw.py --target 1500 --max-requests 400
+```
+
+Ces opérations sont facultatives pour utiliser l’application.
+
+## Limites connues
+
+- Les statistiques du profil sont calculées sur les parties chargées, pas sur l’ensemble de la saison. Les remakes détectés sont exclus des statistiques WR/KDA.
+- Le filtre de file est transmis à Riot ; les filtres de rôle et de champion portent sur les matchs déjà chargés.
+- L’index de suggestions persistant concerne uniquement EUW.
+- Les détails des matchs sont conservés en mémoire pendant la session ; ils ne sont pas persistés dans SQLite.
+- Les services Riot nécessitent une connexion et une clé valide. En cas de limitation, respecter le délai affiché avant de réessayer.
+- Aucun score MVP, MMR ou classement global de champions n’est estimé. Les valeurs indisponibles sont signalées.
+- Les observations locales de rang ne représentent pas un historique complet de saison ; aucune courbe saisonnière de LP n’est affichée.
+
+## Dépannage
+
+| Problème | Solution |
+| --- | --- |
+| Fenêtre vide avec une exception de Hot Reload | Utiliser la configuration **RiftTracker** ou ajouter `--no-compose-hot-reload` |
+| Clé refusée ou expirée | Mettre à jour `.env`, puis choisir **Relire .env** |
+| Limite de requêtes atteinte | Attendre le délai indiqué, puis réessayer |
+| Aucun résultat dans les suggestions | Saisir le Riot ID complet avec son tag |
+| Premier lancement lent | Laisser les outils et dépendances terminer leur téléchargement |
+
+## Crédits
+
+- Données et ressources du jeu : [Riot Games / Data Dragon](https://developer.riotgames.com/docs/lol/).
+- Emblèmes de classement : ressources Riot distribuées par [CommunityDragon](https://www.communitydragon.org/).
+- Police : [Inter](https://rsms.me/inter/), sous SIL Open Font License ; texte fourni dans `assets-licenses/Inter-OFL.txt`.
+
+Les images et marques du jeu restent la propriété de leurs ayants droit.
+
+RiftTracker is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
