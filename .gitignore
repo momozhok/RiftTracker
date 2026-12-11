@@ -1,0 +1,15 @@
+.kotlin/
+.idea/
+build/
+out/
+*.iml
+local.properties
+.env
+.env.*
+!.env.example
+riot-key.local
+
+/data/
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm

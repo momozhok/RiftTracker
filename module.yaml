@@ -1,0 +1,24 @@
+# Kotlin Toolchain — application JVM GUI avec Compose Desktop.
+product: jvm/app
+layout: maven-like
+
+dependencies:
+  - $compose.desktop.currentOs
+  - org.jetbrains.compose.material3:material3:1.8.2
+  - org.xerial:sqlite-jdbc:3.50.3.0
+  - org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2
+  - org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0
+
+settings:
+  kotlin:
+    version: 2.2.21
+  compose:
+    enabled: true
+    version: 1.9.0
+  jvm:
+    release: 21
+    mainClass: fr.rifttracker.MainKt
+    runtimeClasspathMode: classes
+    jdk:
+      version: 21
+  junit: junit-5

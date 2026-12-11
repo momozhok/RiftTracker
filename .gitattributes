@@ -1,0 +1,7 @@
+* text=auto
+*.kt text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.sqlite binary
